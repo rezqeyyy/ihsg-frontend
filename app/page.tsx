@@ -46,6 +46,7 @@ export default function EstimatePage() {
           {(est.warnings.length > 0 || est.in_sample) && <div style={{ height: 12 }} />}
 
           <MorningRelay est={est} />
+          <PlainWords est={est} />
 
           <div className="grid-hero">
             <EstimateDetail est={est} ensemble={meta?.ensemble} />
@@ -57,7 +58,7 @@ export default function EstimatePage() {
           </div>
 
           <div className="grid-2">
-            <Panel title={t("est.sentiment")} note={t("est.sentimentNote")}>
+            <Panel title={t("est.sentiment")} note={t("est.sentimentNote", { n: est.sentiment.breadth_total })}>
               <div className="sentiment">
                 <Gauge value={est.sentiment.score} />
                 <div>
@@ -138,5 +139,19 @@ function EstimateDetail({ est, ensemble }: { est: Estimate; ensemble?: { weights
         <p className="xs faint" style={{ marginTop: 10 }}>{t("est.fetched", { t: est.fetched_at.replace("T", " ") })}</p>
       )}
     </Panel>
+  );
+}
+/** One sentence a non-investor can read: where the IHSG closed, where it should open, how sure. */
+function PlainWords({ est }: { est: Estimate }) {
+  const { t } = useI18n();
+  const dir = est.direction === "UP" || est.direction === "DOWN" ? est.direction : "FLAT";
+  return (
+    <p className="plain">
+      <strong>{t("est.plainTitle")}</strong>
+      {t("est.plain", {
+        prev: points(est.prev_close, 0), dir: t(`plain.${dir}` as "plain.UP"), open: points(est.open_hat, 0),
+        chg: signedPoints(est.open_hat - est.prev_close, 0), lo: points(est.lower_open, 0), hi: points(est.upper_open, 0),
+      })}
+    </p>
   );
 }

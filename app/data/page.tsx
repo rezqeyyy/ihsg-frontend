@@ -23,6 +23,24 @@ export default function DataPage() {
       {!data && !error && <Skeleton h={300} />}
       {data && (
         <>
+          <Panel title={t("data.sys")} note={t("data.sysNote")}
+            right={data.system_tests?.length ? <span className="pill up">{t("data.sysPass", {
+              n: data.system_tests.filter((r) => r.status === "PASS").length, m: data.system_tests.length })}</span> : undefined}>
+            {data.system_tests?.length ? (
+              <DataTable rows={data.system_tests}
+                columns={[{ key: "no", label: "#", align: "r" }, { key: "scenario", label: t("col.scenario") },
+                  { key: "input", label: t("col.input") }, { key: "expected", label: t("col.expected") },
+                  { key: "actual", label: t("col.result") }, { key: "status", label: t("col.status") }]}
+                format={{
+                  no: (v) => String(v),
+                  status: (v) => {
+                    const pass = v === "PASS";
+                    return <span className={`check ${pass ? "pass" : "fail"}`} aria-label={pass ? t("data.pass") : t("data.fail")}>{pass ? "✓" : "✕"}</span>;
+                  },
+                }} />
+            ) : <p className="muted small">{t("data.sysMissing")}</p>}
+          </Panel>
+
           <Panel title={t("data.leak")} note={t("data.leakNote")}>
             {data.leakage_tests.length ? (
               <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
@@ -67,6 +85,14 @@ export default function DataPage() {
               <DataTable rows={data.etf_liquidity} />
             </Panel>
           </div>
+
+          {!!data.extra_data?.length && (
+            <Panel title={t("data.extra")} note={t("data.extraNote")}>
+              <DataTable rows={data.extra_data}
+                columns={[{ key: "key", label: t("col.instrument") }, { key: "ticker", label: t("col.ticker") },
+                  { key: "status", label: t("col.status") }, { key: "file", label: t("col.file") }]} />
+            </Panel>
+          )}
 
           <Panel title={t("data.verify")} note={data.verification_result.length ? t("data.verifyDone") : t("data.verifyTodo")}>
             <DataTable rows={data.verification_result.length ? data.verification_result : data.verification_sample} maxRows={12} />

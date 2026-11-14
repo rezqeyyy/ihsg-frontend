@@ -8,9 +8,11 @@ import LanguageToggle from "./LanguageToggle";
 const LINKS: { href: string; key: TKey }[] = [
   { href: "/", key: "nav.estimate" },
   { href: "/simulator", key: "nav.simulator" },
+  { href: "/accuracy", key: "nav.accuracy" },
   { href: "/performance", key: "nav.performance" },
   { href: "/history", key: "nav.history" },
   { href: "/data", key: "nav.data" },
+  { href: "/business", key: "nav.business" },
 ];
 
 export default function Nav() {

@@ -24,6 +24,10 @@ export interface Meta {
   replay_max: string;
   features: FeatureInfo[];
   premarket_features: string[];
+  feature_set?: string;          // chosen in the notebook's ablation study (Section 2c); "base" = proposal
+  train_start?: string;
+  n_features?: number;
+  extra_features?: string[];
   disclaimer: string;
 }
 
@@ -103,6 +107,40 @@ export interface DataQuality {
   etf_liquidity: Row[];
   verification_result: Row[];
   verification_sample: Row[];
+  system_tests?: Row[];
+  extra_data?: Row[];
+}
+
+export interface AccuracyRow {
+  model: string;
+  direction_accuracy: number | null;
+  balanced_direction_accuracy: number | null;
+  interval_hit_rate?: number | null;
+  mean_error_points: number | null;
+  median_error_points: number | null;
+  within_10_points: number | null;
+  within_20_points: number | null;
+  dev_cv_direction_accuracy?: number | null;
+  days?: number | null;
+}
+
+export interface Accuracy {
+  champion: string;
+  summary: AccuracyRow[];
+  strong_signals: { signal_strength: string; threshold_pct: number; days_used: number; coverage: number; direction_accuracy: number | null }[];
+  ablation: Row[];
+  classification: Row[];
+  backtest_stats: Row[];
+  backtest_equity: Row[];
+  feature_set: string;
+  train_start: string;
+  n_features: number;
+}
+
+export interface Business {
+  pricing: Row[];
+  projection: Row[];
+  prices: { individual_rm: number; corporate_base_rm: number; corporate_per_user_rm: number };
 }
 
 export interface LiveSummary {
@@ -158,4 +196,6 @@ export const api = {
   performance: (config = "A") => request<Performance>(`/api/performance?config=${config}`),
   dataQuality: () => request<DataQuality>("/api/data-quality"),
   history: () => request<History>("/api/history"),
+  accuracy: () => request<Accuracy>("/api/accuracy"),
+  business: () => request<Business>("/api/business"),
 };
