@@ -489,3 +489,16 @@ table.data.summary tr.total th, table.data.summary tr.total td { font-weight: 80
 .add-member { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .add-member .field { flex: 1 1 240px; }
 .add-member .field input { width: 100%; }
+.kpis.fit { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.kpis.fit + * { margin-top: 16px; }
+.acct .pill.flat { background: var(--mist); color: var(--ink); }
+.price-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.price-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.price-foot > .btn { align-self: stretch; }
+.price-foot p { margin: 0; }
+.quote { border: 1px dashed var(--rule-strong); border-radius: var(--radius-s); padding: 8px 10px; font-size: var(--t-s); display: grid; gap: 3px; }
+.quote:empty { display: none; }
+.quote > div { display: flex; justify-content: space-between; gap: 10px; }
+.quote > div.sum { font-weight: 800; border-top: 1px solid var(--rule); padding-top: 4px; margin-top: 2px; }
+.quote p { margin: 4px 0 0; }
+.quote > div > span:last-child { white-space: nowrap; text-align: right; }

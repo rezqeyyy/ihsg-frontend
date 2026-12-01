@@ -52,20 +52,25 @@ function PlanPanel({ a }: { a: Account }) {
 
   return (
     <Panel title={t("me.plan")}>
-      <div className="kpis">
+      <div className="kpis fit">
         <div className="kpi"><div className="l">{t("me.planNow")}</div><div className="v sm">{t(`plan.${e.plan}` as TKey)}</div></div>
         <div className="kpi"><div className="l">{t("me.status")}</div><div className="v sm">{!e.paid ? t("me.st.free") : sub?.cancel_at_period_end ? t("me.st.ending") : t("me.st.active")}</div></div>
         <div className="kpi"><div className="l">{sub?.cancel_at_period_end ? t("me.endsOn") : t("me.renews")}</div><div className="v sm">{e.paid ? day(e.until) : "–"}</div></div>
         {e.source === "org" && <div className="kpi"><div className="l">{t("me.via")}</div><div className="v sm">{e.org}</div></div>}
       </div>
-      {!e.paid && <p>{t("me.freeText")} <Link className="btn" href="/pricing">{t("lock.subscribe")}</Link></p>}
+      {!e.paid && (
+        <div className="row-actions">
+          <span>{t("me.freeText")}</span>
+          <Link className="btn" href="/pricing">{t("lock.subscribe")}</Link>
+        </div>
+      )}
       {e.source === "org" && e.role === "member" && <p className="muted small">{t("me.memberNote", { org: e.org ?? "" })}</p>}
       {e.paid && canManage && sub && (
         <div className="row-actions">
           {sub.cancel_at_period_end
             ? <button className="btn" disabled={busy} onClick={() => toggle(true)}>{t("me.resume")}</button>
             : <button className="btn secondary" disabled={busy} onClick={() => toggle(false)}>{t("me.cancel")}</button>}
-          <Link className="btn secondary" href="/pricing">{t("me.extend")}</Link>
+          <Link className="btn secondary" href="/pricing">{t("me.change")}</Link>
           <span className="faint small">{sub.cancel_at_period_end ? t("me.cancelledNote", { d: day(sub.current_period_end) }) : t("me.cancelNote")}</span>
         </div>
       )}
@@ -132,7 +137,8 @@ function PaymentsPanel({ a }: { a: Account }) {
           {a.payments.map((p) => (
             <tr key={p.id}>
               <td>{day(p.paid_at ?? p.created_at)}</td>
-              <td>{t(`plan.${p.plan}` as TKey)}{p.plan === "corporate" ? ` · ${p.seats}` : ""}</td>
+              <td>{t(`plan.${p.plan}` as TKey)}{p.plan === "corporate" ? ` · ${p.seats}` : ""}
+                {p.kind && p.kind !== "new" && <span className="faint"> ({t(`co.k.${p.kind}` as TKey)})</span>}</td>
               <td>RM {points(p.amount_rm, 2)}</td>
               <td>{p.method ? t(`co.m.${p.method}` as TKey) : "–"}</td>
               <td><span className={`pill ${p.status === "paid" ? "up" : p.status === "failed" ? "down" : "flat"}`}>{t(`me.ps.${p.status}` as TKey)}</span></td>

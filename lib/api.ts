@@ -179,6 +179,15 @@ export interface Payment {
   id: string; plan: PlanId; seats: number; org_name?: string; amount_rm: number;
   method?: string | null; status: "pending" | "paid" | "failed"; reference?: string | null;
   created_at: string; paid_at?: string | null;
+  kind?: ChangeKind | null; list_price_rm?: number | null; credit_rm?: number | null;
+}
+
+/** new = first paid plan, renew = same plan +30 days, upgrade = bigger plan now (unused days credited) */
+export type ChangeKind = "new" | "renew" | "upgrade";
+
+export interface Quote {
+  plan: PlanId; seats: number; kind: ChangeKind; list_price_rm: number; credit_rm: number; credit_days: number;
+  amount_rm: number; from_plan: PlanId | null; from_seats: number | null; period_end: string | null;
 }
 
 export interface Account {
@@ -263,7 +272,8 @@ export const api = {
   me: () => request<Account>("/api/auth/me"),
   plans: () => request<Plans>("/api/billing/plans"),
   checkout: (body: { plan: PlanId; seats?: number; org_name?: string }) =>
-    request<{ payment: Payment; payment_mode: string }>("/api/billing/checkout", json(body)),
+    request<{ payment: Payment; quote: Quote; payment_mode: string }>("/api/billing/checkout", json(body)),
+  quote: (plan: PlanId, seats?: number) => request<Quote>(`/api/billing/quote${q({ plan, seats: seats ? String(seats) : undefined })}`),
   getCheckout: (id: string) => request<{ payment: Payment; payment_mode: string }>(`/api/billing/checkout/${encodeURIComponent(id)}`),
   pay: (id: string, method: "card" | "fpx" | "ewallet") =>
     request<Account>(`/api/billing/checkout/${encodeURIComponent(id)}/pay`, json({ method })),

@@ -64,7 +64,12 @@ function CheckoutBody({ payment, mode }: { payment: Payment; mode: string }) {
               <tr><th>{t("pay.company")}</th><td>{payment.org_name}</td></tr>
               <tr><th>{t("co.seats")}</th><td>{payment.seats}</td></tr>
             </>}
-            <tr><th>{t("co.period")}</th><td>{t("co.periodV")}</td></tr>
+            {payment.kind && payment.kind !== "new" && <tr><th>{t("co.kind")}</th><td>{t(`co.k.${payment.kind}` as TKey)}</td></tr>}
+            <tr><th>{t("co.period")}</th><td>{t(payment.kind === "renew" ? "co.periodRenew" : "co.periodV")}</td></tr>
+            {!!payment.credit_rm && payment.list_price_rm != null && <>
+              <tr><th>{t("pay.qList")}</th><td>RM {points(payment.list_price_rm, 2)}</td></tr>
+              <tr><th>{t("co.credit")}</th><td>− RM {points(payment.credit_rm, 2)}</td></tr>
+            </>}
             <tr className="total"><th>{t("co.total")}</th><td>RM {points(payment.amount_rm, 2)}</td></tr>
           </tbody>
         </table>
