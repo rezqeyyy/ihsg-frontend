@@ -5,6 +5,7 @@ import { useApi } from "@/lib/useApi";
 import { pct, points } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { DataTable, ErrorBox, Panel, Skeleton } from "@/components/ui";
+import Link from "next/link";
 
 const rm = (v: number | null | undefined, d = 0) => (v == null ? "–" : `RM ${points(v, d)}`);
 
@@ -53,7 +54,7 @@ function BusinessBody({ data }: { data: Business }) {
         </Panel>
       </div>
 
-      <Panel title={t("biz.pricing")}>
+      <Panel title={t("biz.pricing")} right={<Link className="btn" href="/pricing">{t("biz.cta")}</Link>}>
         <div className="prices">
           <div className="price">
             <h3>{t("biz.free")}</h3>

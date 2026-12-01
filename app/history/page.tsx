@@ -3,12 +3,14 @@ import { api, type History } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { pct, points, shortDate, signedPoints, tone } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/components/Auth";
 import { LineChart } from "@/components/charts";
 import { DataTable, ErrorBox, Panel, Skeleton } from "@/components/ui";
 
 export default function HistoryPage() {
   const { t } = useI18n();
-  const { data, error, reload } = useApi<History>(() => api.history(), []);
+  const { version } = useAuth();
+  const { data, error, reload } = useApi<History>(() => api.history(), [version]);
   const s = data?.live_summary;
   return (
     <>
@@ -62,11 +64,11 @@ export default function HistoryPage() {
                 format={{
                   target_date: (v) => shortDate(String(v)),
                   source: (v) => (v === "backfill" ? <span className="faint">{t("src.backfill")}</span> : t("src.live")),
-                  open_hat: (v) => points(Number(v)),
+                  open_hat: (v, r) => (r.locked ? <a className="faint" href="/pricing">🔒 {t("hist.locked")}</a> : points(Number(v))),
                   actual_open: (v, r) => (v == null ? <span className="faint">{t("hist.pending")}</span>
                     : <>{points(Number(v))}{r.actual_flagged ? <span className="faint"> ({t("hist.flagged")})</span> : null}</>),
                   err: (_, r) => (r.actual_open == null ? "–" : signedPoints(Number(r.actual_open) - Number(r.open_hat))),
-                  y_hat: (v) => <span className={tone(Number(v))}>{pct(Number(v), 3)}</span>,
+                  y_hat: (v, r) => r.locked ? "–" : <span className={tone(Number(v))}>{pct(Number(v), 3)}</span>,
                   actual_y: (v) => (v == null ? "–" : <span className={tone(Number(v))}>{pct(Number(v), 3)}</span>),
                   hit: (_, r) => (r.actual_y == null || r.actual_flagged ? "–"
                     : Math.sign(Number(r.actual_y)) === Math.sign(Number(r.y_hat)) ? t("hist.hit") : t("hist.miss")),

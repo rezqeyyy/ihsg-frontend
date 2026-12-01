@@ -41,6 +41,9 @@ export interface ShapItem { key: string; label: string; value: number }
 export interface Estimate {
   mode: "replay" | "live";
   target_date: string;
+  /** free plan, session not opened yet: only target_date / prev_close / available_at are sent */
+  locked?: boolean;
+  available_at?: string;
   prev_close_date: string;
   model: string;
   y_hat: number;
@@ -156,12 +159,63 @@ export interface History {
   backtest: { date: string; y: number; y_hat: number; mae_20: number | null; da_20: number | null }[];
 }
 
+/* ---------------------------------------------------- accounts & subscriptions */
+export type PlanId = "free" | "individual" | "corporate";
+
+export interface User { id: string; email: string; name: string; created_at: string }
+
+export interface Entitlement {
+  plan: PlanId; paid: boolean; source: "own" | "org" | null;
+  until?: string; org?: string; org_id?: string; role?: "owner" | "member";
+}
+
+export interface Subscription {
+  id: string; owner_type: "user" | "org"; plan: PlanId; seats: number; amount_rm: number;
+  status: "active" | "expired" | "cancelled"; started_at: string; current_period_end: string;
+  cancel_at_period_end: boolean;
+}
+
+export interface Payment {
+  id: string; plan: PlanId; seats: number; org_name?: string; amount_rm: number;
+  method?: string | null; status: "pending" | "paid" | "failed"; reference?: string | null;
+  created_at: string; paid_at?: string | null;
+}
+
+export interface Account {
+  user: User;
+  entitlement: Entitlement;
+  subscription: Subscription | null;
+  organization: { id: string; name: string; subscription: Subscription | null;
+                  members: { email: string; role: "owner" | "member"; added_at: string }[] } | null;
+  payments: Payment[];
+  payment_mode: string;
+}
+
+export interface Plans {
+  currency: string; period_days: number; payment_mode: string; min_seats: number; max_seats: number;
+  plans: { id: PlanId; price_rm: number; per_user_rm: number; features: string[] }[];
+}
+
+const TOKEN_KEY = "ihsg.token";
+export const getToken = () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
+export const setToken = (t: string | null) => {
+  try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch { /* private mode */ }
+};
+
+/** Error with the HTTP status, so pages can tell "log in" (401) and "subscribe" (402) apart. */
+export class ApiError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
+
 let reached = false;  // true once any request got an answer: the backend is up and CORS works
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
+    const token = getToken();
+    const headers = new Headers(init?.headers);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init, headers });
   } catch {
     // fetch only throws when no readable response arrived: server down/asleep, wrong URL, or blocked by CORS
     const here = typeof window !== "undefined" ? window.location.origin : "this website";
@@ -173,10 +227,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     let detail = res.statusText;
     try { detail = (await res.json()).detail ?? detail; } catch { /* keep statusText */ }
-    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    throw new ApiError(typeof detail === "string" ? detail : JSON.stringify(detail), res.status);
   }
   return res.json() as Promise<T>;
 }
+
+const json = (body: unknown): RequestInit => ({
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+});
 
 const q = (params: Record<string, string | undefined>) => {
   const s = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
@@ -198,4 +256,19 @@ export const api = {
   history: () => request<History>("/api/history"),
   accuracy: () => request<Accuracy>("/api/accuracy"),
   business: () => request<Business>("/api/business"),
+  register: (body: { email: string; password: string; name: string }) =>
+    request<{ token: string; user: User }>("/api/auth/register", json(body)),
+  login: (body: { email: string; password: string }) =>
+    request<{ token: string; user: User }>("/api/auth/login", json(body)),
+  me: () => request<Account>("/api/auth/me"),
+  plans: () => request<Plans>("/api/billing/plans"),
+  checkout: (body: { plan: PlanId; seats?: number; org_name?: string }) =>
+    request<{ payment: Payment; payment_mode: string }>("/api/billing/checkout", json(body)),
+  getCheckout: (id: string) => request<{ payment: Payment; payment_mode: string }>(`/api/billing/checkout/${encodeURIComponent(id)}`),
+  pay: (id: string, method: "card" | "fpx" | "ewallet") =>
+    request<Account>(`/api/billing/checkout/${encodeURIComponent(id)}/pay`, json({ method })),
+  cancel: (resume = false) => request<Account>("/api/billing/cancel", json({ resume })),
+  addMember: (email: string) => request<Account>("/api/billing/members", json({ email })),
+  removeMember: (email: string) =>
+    request<Account>(`/api/billing/members/${encodeURIComponent(email)}`, { method: "DELETE" }),
 };

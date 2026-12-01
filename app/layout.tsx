@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AppStateProvider } from "@/components/AppState";
+import { AuthProvider } from "@/components/Auth";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import { themeInitScript } from "@/components/ThemeToggle";
@@ -32,11 +33,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <I18nProvider>
-          <AppStateProvider>
-            <Nav />
-            <main>{children}</main>
-            <Footer />
-          </AppStateProvider>
+          <AuthProvider>
+            <AppStateProvider>
+              <Nav />
+              <main>{children}</main>
+              <Footer />
+            </AppStateProvider>
+          </AuthProvider>
         </I18nProvider>
       </body>
     </html>

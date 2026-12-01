@@ -5,6 +5,8 @@ import { useApi } from "@/lib/useApi";
 import { directionWord, featureLabel, groupLabel, longDate, modelLabel, pct, points, pp, shortDate, signedPoints, tone } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useAppState } from "@/components/AppState";
+import { useAuth } from "@/components/Auth";
+import Locked from "@/components/Locked";
 import MorningRelay from "@/components/MorningRelay";
 import { DivergingBars, Gauge, RangeBar } from "@/components/charts";
 import { DataTable, ErrorBox, Panel, SessionControls, Skeleton } from "@/components/ui";
@@ -12,10 +14,11 @@ import { DataTable, ErrorBox, Panel, SessionControls, Skeleton } from "@/compone
 export default function EstimatePage() {
   const { meta, metaError, date, model, live } = useAppState();
   const { t, lang } = useI18n();
+  const { version } = useAuth();
   const [force, setForce] = useState(0);
   const { data: est, error, loading, reload } = useApi<Estimate | null>(
     () => (meta ? (live ? api.live(model ?? undefined, force > 0) : api.estimate(date ?? undefined, model ?? undefined)) : Promise.resolve(null)),
-    [meta, date, model, live, force],
+    [meta, date, model, live, force, version],
   );
 
   if (metaError) return <ErrorBox message={metaError} />;
@@ -39,7 +42,12 @@ export default function EstimatePage() {
       {error && <ErrorBox message={error} onRetry={reload} />}
       {!est && !error && <Skeleton h={260} />}
 
-      {est && (
+      {est?.locked && (
+        <Locked title="lock.estTitle" text="lock.estText"
+          vars={{ d: longDate(est.target_date), p: points(est.prev_close) }} />
+      )}
+
+      {est && !est.locked && (
         <div style={{ opacity: loading ? 0.55 : 1, transition: "opacity .2s" }} key={lang}>
           {est.in_sample && est.fit_end && <div className="notice">{t("est.inSample", { d: shortDate(est.fit_end) })}</div>}
           {est.warnings.map((w) => <div className="notice" key={w}>{warning(w)}</div>)}

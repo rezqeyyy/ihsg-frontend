@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useI18n, type TKey } from "@/lib/i18n";
 import ThemeToggle from "./ThemeToggle";
 import LanguageToggle from "./LanguageToggle";
+import { useAuth } from "./Auth";
 
 const LINKS: { href: string; key: TKey }[] = [
   { href: "/", key: "nav.estimate" },
@@ -13,11 +14,13 @@ const LINKS: { href: string; key: TKey }[] = [
   { href: "/history", key: "nav.history" },
   { href: "/data", key: "nav.data" },
   { href: "/business", key: "nav.business" },
+  { href: "/pricing", key: "nav.pricing" },
 ];
 
 export default function Nav() {
   const path = usePathname();
   const { t } = useI18n();
+  const { ready, account, ent } = useAuth();
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -41,6 +44,12 @@ export default function Nav() {
           ))}
         </nav>
         <div className="top-actions">
+          {ready && (account
+            ? <Link href="/account" className="acct" aria-current={path === "/account" ? "page" : undefined}>
+                <span className={`pill ${ent.paid ? "up" : "flat"}`}>{t(`plan.${ent.plan}` as TKey)}</span>
+                <span className="acct-name">{account.user.name.split(" ")[0]}</span>
+              </Link>
+            : <Link href="/login" className="btn secondary small">{t("auth.loginBtn")}</Link>)}
           <LanguageToggle />
           <ThemeToggle />
         </div>

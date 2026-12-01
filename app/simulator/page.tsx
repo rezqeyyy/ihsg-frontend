@@ -5,6 +5,8 @@ import { useApi } from "@/lib/useApi";
 import { directionWord, featureLabel, longDate, pct, points, pp, signedPoints, tone } from "@/lib/format";
 import { useI18n, type TKey } from "@/lib/i18n";
 import { useAppState } from "@/components/AppState";
+import { useAuth } from "@/components/Auth";
+import Locked from "@/components/Locked";
 import { DivergingBars, LineChart } from "@/components/charts";
 import { ErrorBox, Panel, SessionControls, Skeleton } from "@/components/ui";
 
@@ -18,6 +20,21 @@ const SIGNALS: { key: string; label: TKey; min: number; max: number }[] = [
 const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
 
 export default function SimulatorPage() {
+  const { ready, paid } = useAuth();
+  const { t } = useI18n();
+  if (!ready) return <Skeleton h={300} />;
+  if (!paid) {
+    return (
+      <>
+        <div className="page-head"><div><h1>{t("sim.title")}</h1><p>{t("sim.intro")}</p></div></div>
+        <Locked title="lock.simTitle" text="lock.simText" />
+      </>
+    );
+  }
+  return <SimulatorBody />;
+}
+
+function SimulatorBody() {
   const { meta, metaError, date, model } = useAppState();
   const { t } = useI18n();
   const base = useApi<Estimate | null>(
