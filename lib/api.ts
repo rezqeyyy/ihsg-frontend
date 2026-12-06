@@ -182,6 +182,16 @@ export interface Payment {
   kind?: ChangeKind | null; list_price_rm?: number | null; credit_rm?: number | null;
 }
 
+export type NewsTopic = "ihsg" | "rupiah" | "asia" | "global" | "rates" | "foreign" | "stocks";
+export interface NewsItem {
+  title: string; link: string; source: string; feed: string; published: string | null; summary: string;
+  topics: NewsTopic[]; tone: "up" | "down" | "flat";
+}
+export interface News {
+  items: NewsItem[]; total: number; topics: Record<NewsTopic, number>;
+  sources: { name: string; ok: boolean; count: number; error?: string }[]; fetched_at: string;
+}
+
 /** new = first paid plan, renew = same plan +30 days, upgrade = bigger plan now (unused days credited) */
 export type ChangeKind = "new" | "renew" | "upgrade";
 
@@ -273,6 +283,8 @@ export const api = {
   plans: () => request<Plans>("/api/billing/plans"),
   checkout: (body: { plan: PlanId; seats?: number; org_name?: string }) =>
     request<{ payment: Payment; quote: Quote; payment_mode: string }>("/api/billing/checkout", json(body)),
+  news: (p: { limit?: number; since?: string; until?: string; topic?: string } = {}) =>
+    request<News>(`/api/news${q({ limit: p.limit ? String(p.limit) : undefined, since: p.since, until: p.until, topic: p.topic })}`),
   quote: (plan: PlanId, seats?: number) => request<Quote>(`/api/billing/quote${q({ plan, seats: seats ? String(seats) : undefined })}`),
   getCheckout: (id: string) => request<{ payment: Payment; payment_mode: string }>(`/api/billing/checkout/${encodeURIComponent(id)}`),
   pay: (id: string, method: "card" | "fpx" | "ewallet") =>

@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { useAppState } from "@/components/AppState";
 import { useAuth } from "@/components/Auth";
 import Locked from "@/components/Locked";
+import { SessionNews } from "@/components/News";
 import MorningRelay from "@/components/MorningRelay";
 import { DivergingBars, Gauge, RangeBar } from "@/components/charts";
 import { DataTable, ErrorBox, Panel, SessionControls, Skeleton } from "@/components/ui";
@@ -46,6 +47,7 @@ export default function EstimatePage() {
         <Locked title="lock.estTitle" text="lock.estText"
           vars={{ d: longDate(est.target_date), p: points(est.prev_close) }} />
       )}
+      {est?.locked && est.prev_close_date && <SessionNews est={est} />}
 
       {est && !est.locked && (
         <div style={{ opacity: loading ? 0.55 : 1, transition: "opacity .2s" }} key={lang}>
@@ -104,6 +106,8 @@ export default function EstimatePage() {
               />
             </Panel>
           </div>
+
+          <SessionNews est={est} />
 
           <Panel title={t("est.inputs")} note={t("est.inputsNote")}>
             <DataTable

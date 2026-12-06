@@ -12,6 +12,7 @@ const LINKS: { href: string; key: TKey }[] = [
   { href: "/accuracy", key: "nav.accuracy" },
   { href: "/performance", key: "nav.performance" },
   { href: "/history", key: "nav.history" },
+  { href: "/news", key: "nav.news" },
   { href: "/data", key: "nav.data" },
   { href: "/business", key: "nav.business" },
   { href: "/pricing", key: "nav.pricing" },
