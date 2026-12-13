@@ -393,7 +393,7 @@ const D = {
   "col.winRate": { id: "Transaksi untung", en: "Winning trades" },
   "col.maxDd": { id: "Penurunan terdalam", en: "Max drawdown" },
   "col.trades": { id: "Transaksi", en: "Trades" },
-  "strat.all": { id: "Ikuti semua sinyal", en: "Follow every signal" },
+  "strat.all": { id: "Ikuti sinyal", en: "Follow the signal" },
   "strat.strong": { id: "Hanya sinyal kuat", en: "Strong signals only" },
   "strat.long": { id: "Selalu beli (tanpa model)", en: "Always buy (no model)" },
   "strat.perfect": { id: "Tahu masa depan (batas atas)", en: "Perfect foresight (upper limit)" },

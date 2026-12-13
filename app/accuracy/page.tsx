@@ -45,7 +45,9 @@ function AccuracyBody({ data, modelName }: { data: Accuracy; modelName: (m: stri
   const chosen = ab.find((r) => r.chosen === true || r.chosen === "True");
   const base = ab.find((r) => r.feature_set === "base" && String(r.train_start).startsWith("2012"));
   const eq = data.backtest_equity;
-  const eqCols = eq.length ? Object.keys(eq[0]).filter((k) => k !== "date") : [];
+  // the "strong signals only" strategy is not shown on the website
+  const isStrong = (s: string) => s.includes("strong signals");
+  const eqCols = eq.length ? Object.keys(eq[0]).filter((k) => k !== "date" && !isStrong(k)) : [];
   const colors = ["var(--ink)", "var(--focus)", "var(--series-muted)", "var(--c5)"];
 
   return (
@@ -148,7 +150,7 @@ function AccuracyBody({ data, modelName }: { data: Accuracy; modelName: (m: stri
             }))}
             yFormat={(v) => pct(v, 0)} xFormat={(v) => shortDate(String(v))} height={300} />
           <div style={{ height: 12 }} />
-          <DataTable rows={data.backtest_stats}
+          <DataTable rows={data.backtest_stats.filter((r) => !isStrong(String(r.strategy)))}
             columns={[
               { key: "strategy", label: t("col.strategy") }, { key: "cost_bps", label: t("col.cost"), align: "r" },
               { key: "total_return", label: t("col.totalRet"), align: "r" }, { key: "win_rate", label: t("col.winRate"), align: "r" },
