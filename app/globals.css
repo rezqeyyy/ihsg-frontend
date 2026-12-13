@@ -529,3 +529,7 @@ table.data.summary tr.total th, table.data.summary tr.total td { font-weight: 80
   animation: spin 0.8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* ---------------------------------------------------------- flags */
+.flag { display: inline-block; flex: none; vertical-align: -2px; border-radius: 2px; box-shadow: 0 0 0 1px var(--rule-strong); overflow: hidden; }
+.with-flag { display: inline-flex; align-items: center; gap: 6px; }

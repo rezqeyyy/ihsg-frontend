@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import type { Estimate, TimelineStop } from "@/lib/api";
 import { directionWord, pct, points, tone } from "@/lib/format";
 import { useI18n, type TKey } from "@/lib/i18n";
+import { WithFlag } from "./Flag";
 
 /** The pre-market morning as it unfolds in WIB: New York closes, currency & commodity bars close,
  *  Sydney/Tokyo/Seoul open, Taipei/Singapore/KL open, Hong Kong/Shanghai open, then the IHSG
@@ -43,7 +44,7 @@ export default function MorningRelay({ est }: { est: Estimate }) {
             <div className="relay-stops">
               {c.stops.map((s) => (
                 <div className={`relay-stop${s.closed ? " closed" : ""}`} key={s.key}>
-                  <div className="name">{s.label}</div>
+                  <div className="name"><WithFlag k={s.key}>{s.label}</WithFlag></div>
                   <div className={`val ${s.closed ? "" : tone(s.value)}`}>
                     {s.closed ? t("relay.closed") : pct(s.value, 2)}
                   </div>
@@ -56,7 +57,7 @@ export default function MorningRelay({ est }: { est: Estimate }) {
         <div className="relay-col relay-final">
           <div className="relay-time">09:00</div>
           <div className="relay-dot" />
-          <div className="relay-label">{t("relay.estimate")}</div>
+          <div className="relay-label"><WithFlag k="ihsg">{t("relay.estimate")}</WithFlag></div>
           <div className="figure num">{points(est.open_hat)}</div>
           <div className={`sub ${tn}`}>
             {est.direction === "UP" ? "▲" : est.direction === "DOWN" ? "▼" : "■"} {directionWord(est.direction)}{" "}

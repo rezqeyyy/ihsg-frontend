@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { points } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { WithFlag } from "./Flag";
 
 const UP = "var(--up)";
 const DOWN = "var(--down)";
@@ -29,7 +30,7 @@ const niceTicks = (lo: number, hi: number, n = 5) => {
 /* ------------------------------------------------- diverging horizontal bars */
 // HTML/CSS rather than SVG so labels stay readable on phones.
 export function DivergingBars({ rows, format }: {
-  rows: { label: string; value: number }[]; format: (v: number) => string;
+  rows: { label: string; value: number; key?: string }[]; format: (v: number) => string;
 }) {
   const { t } = useI18n();
   const max = Math.max(1e-12, ...rows.map((r) => Math.abs(r.value)));
@@ -40,7 +41,7 @@ export function DivergingBars({ rows, format }: {
         const pos = r.value >= 0;
         return (
           <div className="dbar" role="listitem" key={r.label}>
-            <span className="lab">{r.label}</span>
+            <span className="lab">{r.key ? <WithFlag k={r.key}>{r.label}</WithFlag> : r.label}</span>
             <span className="track">
               <span className={`bar ${pos ? "up" : "down"}`} style={{ width: `${Math.max(w, 0.4)}%` }} />
               <span className={`v ${pos ? "up" : "down"}`}

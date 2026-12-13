@@ -8,6 +8,7 @@ import { useAppState } from "@/components/AppState";
 import { useAuth } from "@/components/Auth";
 import Locked from "@/components/Locked";
 import { SessionNews } from "@/components/News";
+import Flag, { WithFlag } from "@/components/Flag";
 import MorningRelay from "@/components/MorningRelay";
 import { DivergingBars, Gauge, RangeBar } from "@/components/charts";
 import { DataTable, ErrorBox, Panel, SessionControls, Skeleton } from "@/components/ui";
@@ -69,7 +70,7 @@ export default function EstimatePage() {
             <EstimateDetail est={est} ensemble={meta?.ensemble} />
             <Panel title={t("est.drivers")} note={t("est.driversNote", { b: pp(est.shap_base ?? 0) })}>
               {est.shap_ranked.length
-                ? <DivergingBars rows={est.shap_ranked.map((s) => ({ label: featureLabel(s.key, s.label), value: s.value }))} format={(v) => pp(v)} />
+                ? <DivergingBars rows={est.shap_ranked.map((s) => ({ key: s.key, label: featureLabel(s.key, s.label), value: s.value }))} format={(v) => pp(v)} />
                 : <p className="muted small">{t("est.noShap")}</p>}
             </Panel>
           </div>
@@ -97,10 +98,10 @@ export default function EstimatePage() {
                 rows={est.analogs.rows}
                 columns={[
                   { key: "date", label: t("col.date") },
-                  { key: "eido_ret", label: "EIDO", align: "r" },
-                  { key: "nikkei_gap", label: "Nikkei", align: "r" },
-                  { key: "hangseng_gap", label: "Hang Seng", align: "r" },
-                  { key: "y", label: t("col.ihsgOpen"), align: "r" },
+                  { key: "eido_ret", label: <WithFlag k="eido_ret">EIDO</WithFlag>, align: "r" },
+                  { key: "nikkei_gap", label: <WithFlag k="nikkei_gap">Nikkei</WithFlag>, align: "r" },
+                  { key: "hangseng_gap", label: <WithFlag k="hangseng_gap">Hang Seng</WithFlag>, align: "r" },
+                  { key: "y", label: <WithFlag k="ihsg">{t("col.ihsgOpen")}</WithFlag>, align: "r" },
                 ]}
                 format={{
                   date: (v) => shortDate(String(v)),
@@ -118,9 +119,9 @@ export default function EstimatePage() {
 
           <Panel title={t("est.inputs")} note={t("est.inputsNote")}>
             <DataTable
-              rows={(meta?.features ?? []).map((f) => ({ label: featureLabel(f.key, f.label), group: groupLabel(f.group), value: est.features[f.key] }))}
+              rows={(meta?.features ?? []).map((f) => ({ key: f.key, label: featureLabel(f.key, f.label), group: groupLabel(f.group), value: est.features[f.key] }))}
               columns={[{ key: "label", label: t("col.signal") }, { key: "group", label: t("col.group") }, { key: "value", label: t("col.value"), align: "r" }]}
-              format={{ value: (v) => <span className={tone(v as number)}>{pct(v as number, 3)}</span> }}
+              format={{ label: (v, r) => <WithFlag k={String(r.key)}>{String(v)}</WithFlag>, value: (v) => <span className={tone(v as number)}>{pct(v as number, 3)}</span> }}
             />
           </Panel>
         </div>

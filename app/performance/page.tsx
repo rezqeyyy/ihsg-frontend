@@ -7,6 +7,7 @@ import { useI18n, type TKey } from "@/lib/i18n";
 import { useAppState } from "@/components/AppState";
 import { LineChart, ShareBars } from "@/components/charts";
 import { DataTable, ErrorBox, Panel, Skeleton } from "@/components/ui";
+import { WithFlag } from "@/components/Flag";
 
 const MODEL_KEY: Record<string, TKey> = { Zero: "model.Zero", LinearRegression: "model.LinearRegression" };
 const n4 = (v: Row[string]) => (v == null ? "–" : dec(Number(v) * 100, 4));
@@ -104,7 +105,10 @@ export default function PerformancePage() {
               <DataTable
                 rows={pivotFeatures(data.feature_importance)}
                 columns={[{ key: "label", label: t("col.signal") }, ...modelsOf(data.feature_importance).map((m) => ({ key: m, label: m, align: "r" as const }))]}
-                format={Object.fromEntries(modelsOf(data.feature_importance).map((m) => [m, (v: Row[string]) => (v == null ? "–" : dec(Number(v) * 100, 4))]))}
+                format={{
+                  label: (v, r) => <WithFlag k={String(r._key)}>{String(v)}</WithFlag>,
+                  ...Object.fromEntries(modelsOf(data.feature_importance).map((m) => [m, (v: Row[string]) => (v == null ? "–" : dec(Number(v) * 100, 4))])),
+                }}
               />
             </Panel>
           </div>
@@ -151,10 +155,11 @@ function pivotFeatures(rows: Row[]): Row[] {
   const byF = new Map<string, Row>();
   rows.forEach((r) => {
     const k = String(r.feature);
-    if (!byF.has(k)) byF.set(k, { label: featureLabel(k, String(r.label)) });
+    if (!byF.has(k)) byF.set(k, { label: featureLabel(k, String(r.label)), _key: k });
     byF.get(k)![String(r.model)] = r.mean_abs_shap;
   });
-  return Array.from(byF.values()).sort((a, b) => Number(Object.values(b)[1] ?? 0) - Number(Object.values(a)[1] ?? 0));
+  const first = (r: Row) => Number(Object.entries(r).find(([k]) => k !== "label" && k !== "_key")?.[1] ?? 0);
+  return Array.from(byF.values()).sort((a, b) => first(b) - first(a));
 }
 function ImportanceByGroup({ rows }: { rows: Row[] }) {
   const models = modelsOf(rows);

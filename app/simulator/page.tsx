@@ -9,6 +9,7 @@ import { useAuth } from "@/components/Auth";
 import Locked from "@/components/Locked";
 import { DivergingBars, LineChart } from "@/components/charts";
 import { ErrorBox, Panel, SessionControls, Skeleton } from "@/components/ui";
+import { WithFlag } from "@/components/Flag";
 
 const SIGNALS: { key: string; label: TKey; min: number; max: number }[] = [
   { key: "eido_ret", label: "sim.eido", min: -6, max: 6 },
@@ -93,7 +94,7 @@ function SimulatorBody() {
                 return (
                   <div className="slider" key={s.key}>
                     <label htmlFor={`sl-${s.key}`}>
-                      <span>{t(s.label)}</span>
+                      <span><WithFlag k={s.key}>{t(s.label)}</WithFlag></span>
                       <span className={`num ${tone(v)}`}>{pct(v / 100, 2)}</span>
                     </label>
                     <input id={`sl-${s.key}`} type="range" min={s.min} max={s.max} step={0.05} value={v}
@@ -137,7 +138,7 @@ function SimulatorBody() {
                   />
                 </Panel>
                 <Panel title={t("sim.contrib")} note={t("sim.contribNote")}>
-                  <DivergingBars rows={sim.simulated.shap_ranked.map((s) => ({ label: featureLabel(s.key, s.label), value: s.value }))} format={(v) => pp(v)} />
+                  <DivergingBars rows={sim.simulated.shap_ranked.map((s) => ({ key: s.key, label: featureLabel(s.key, s.label), value: s.value }))} format={(v) => pp(v)} />
                 </Panel>
               </div>
             </>

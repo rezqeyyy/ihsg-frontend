@@ -43,7 +43,7 @@ export function Panel({ title, note, right, children }: {
 /** Generic table for report rows. `format` lets a page format specific columns. */
 export function DataTable({ rows, columns, format, highlight, maxRows }: {
   rows: Row[];
-  columns?: { key: string; label?: string; align?: "r" }[];
+  columns?: { key: string; label?: ReactNode; align?: "r" }[];
   format?: Record<string, (v: Row[string], row: Row) => ReactNode>;
   highlight?: (row: Row) => boolean;
   maxRows?: number;
