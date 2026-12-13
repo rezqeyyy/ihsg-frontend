@@ -67,6 +67,8 @@ export interface Estimate {
   actual_y?: number;
   actual_flagged?: boolean;
   fetched_at?: string;
+  /** live: an older cached estimate served at once while the server downloads new prices */
+  refreshing?: boolean;
   in_sample?: boolean;     // replay date inside the dashboard model's training period
   fit_end?: string;
 }
@@ -219,6 +221,7 @@ const TOKEN_KEY = "ihsg.token";
 export const getToken = () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
 export const setToken = (t: string | null) => {
   try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch { /* private mode */ }
+  clearCache();   // answers depend on the plan of the signed-in user
 };
 
 /** Error with the HTTP status, so pages can tell "log in" (401) and "subscribe" (402) apart. */
@@ -228,7 +231,7 @@ export class ApiError extends Error {
 
 let reached = false;  // true once any request got an answer: the backend is up and CORS works
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     const token = getToken();
@@ -249,6 +252,85 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(typeof detail === "string" ? detail : JSON.stringify(detail), res.status);
   }
   return res.json() as Promise<T>;
+}
+
+/* ------------------------------------------------------------------ response cache
+ * Pages are fast when they do not wait for the network:
+ *  - the same request made by two components at once is sent once (in-flight sharing);
+ *  - answers are reused for a while (TTL below), so switching pages and coming back is instant;
+ *  - answers that only change when the model is redeployed are also kept in sessionStorage, so a reload
+ *    of the tab shows them at once.
+ * The key includes the log-in token (a free and a paid user get different estimates); logging in/out,
+ * paying or any other change clears the cache. */
+const MIN = 60_000;
+const RULES: [RegExp, number, boolean][] = [   // path, time to live, keep in sessionStorage
+  [/^\/api\/(meta|performance|accuracy|business|data-quality|billing\/plans)\b/, 30 * MIN, true],
+  [/^\/api\/sessions\b/, 10 * MIN, true],
+  [/^\/api\/estimate\?|^\/api\/estimate$/, 15 * MIN, false],
+  [/^\/api\/estimate\/live(?!.*force=true)/, 1 * MIN, false],
+  [/^\/api\/news\b/, 5 * MIN, false],
+  [/^\/api\/history$/, 1 * MIN, false],
+];
+const CACHE_VERSION = "v1";
+type Entry = { at: number; data?: unknown; p?: Promise<unknown> };
+const mem = new Map<string, Entry>();
+const storeKey = (k: string) => `ihsg.cache.${CACHE_VERSION}.${API_URL}.${k}`;
+
+export function clearCache() {
+  mem.clear();
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (k?.startsWith("ihsg.cache.")) sessionStorage.removeItem(k);
+    }
+  } catch { /* no storage */ }
+}
+
+/* requests that are still waiting: lets the page say "the server is waking up" */
+let pending = 0;
+let pendingSince = 0;
+const listeners = new Set<(since: number) => void>();
+export const onPending = (fn: (since: number) => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
+const emit = () => listeners.forEach((fn) => fn(pending ? pendingSince : 0));
+function track<T>(p: Promise<T>): Promise<T> {
+  if (pending++ === 0) pendingSince = Date.now();
+  emit();
+  return p.finally(() => { pending--; emit(); });
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const rule = (method === "GET" || path.startsWith("/api/estimate/live")) ? RULES.find(([rx]) => rx.test(path)) : undefined;
+  if (!rule) {
+    const out = await track(fetchJson<T>(path, init));
+    if (method !== "GET" && !path.startsWith("/api/estimate/live")) clearCache();   // a change: drop old answers
+    return out;
+  }
+  const [, ttl, persist] = rule;
+  const key = `${method} ${path} ${getToken() ?? ""}`;
+  const now = Date.now();
+  let e = mem.get(key);
+  if (!e && persist) {
+    try {
+      const raw = sessionStorage.getItem(storeKey(key));
+      if (raw) { e = JSON.parse(raw) as Entry; mem.set(key, e); }
+    } catch { /* ignore */ }
+  }
+  if (e?.data !== undefined && now - e.at < ttl) return e.data as T;
+  if (e?.p) return (persist && e.data !== undefined ? e.data : e.p) as T | Promise<T>;
+  const stale = persist && e?.data !== undefined ? (e.data as T) : undefined;
+  const p = track(fetchJson<T>(path, init)).then((data) => {
+    const refreshing = (data as { refreshing?: boolean } | null)?.refreshing;
+    if (refreshing) { mem.delete(key); return data; }   // ask again soon for the new prices
+    const entry = { at: Date.now(), data };
+    mem.set(key, entry);
+    if (persist) { try { sessionStorage.setItem(storeKey(key), JSON.stringify(entry)); } catch { /* full */ } }
+    return data;
+  }, (err) => { mem.delete(key); throw err; });
+  // model-only answers: show the old copy now, the new one replaces it next time (stale-while-revalidate)
+  if (stale !== undefined) { mem.set(key, { at: e!.at, data: stale, p }); p.catch(() => undefined); return stale; }
+  mem.set(key, { at: 0, p });
+  return p;
 }
 
 const json = (body: unknown): RequestInit => ({

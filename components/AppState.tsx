@@ -27,10 +27,25 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [live, setLiveS] = useState(false);
 
   useEffect(() => {
-    setDateS(read("ihsg.date"));
+    const d = read("ihsg.date");
+    const lv = read("ihsg.live") === "1";
+    setDateS(d);
     write("ihsg.model", null);  // forget a model picked in older versions of the site
-    setLiveS(read("ihsg.live") === "1");
-    api.meta().then(setMeta).catch((e: Error) => setMetaError(e.message));
+    setLiveS(lv);
+    // start the estimate together with the metadata instead of after it (one round trip less);
+    // the Estimate page receives this same request from the cache
+    const quiet = () => undefined;
+    if (window.location.pathname === "/") (lv ? api.live() : api.estimate(d ?? undefined)).catch(quiet);
+    api.meta().then((m) => {
+      setMeta(m);
+      // when the browser is idle, load the other pages' data so that opening them is instant
+      const idle = (fn: () => void) =>
+        ("requestIdleCallback" in window ? (window as Window & { requestIdleCallback: (f: () => void) => void }).requestIdleCallback(fn) : setTimeout(fn, 1500));
+      setTimeout(() => idle(() => {
+        for (const f of [() => api.performance("A"), () => api.accuracy(), () => api.dataQuality(),
+                         () => api.business(), () => api.news({ limit: 60 })]) f().catch(quiet);
+      }), 2500);
+    }).catch((e: Error) => setMetaError(e.message));
   }, []);
 
   const value: State = {

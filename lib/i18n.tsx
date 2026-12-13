@@ -623,6 +623,10 @@ const D = {
   "news.down": { id: "tidak terjangkau: {s}", en: "unreachable: {s}" },
   "news.disclaimer": { id: "Judul dan ringkasan milik masing-masing penerbit. Label topik dan nada dibuat otomatis dari kata di judul (misalnya “menguat” atau “melemah”), bukan analisis atau rekomendasi.", en: "Headlines and summaries belong to their publishers. Topic and tone labels are assigned automatically from words in the headline (for example “menguat” or “melemah”); they are not analysis or advice." },
 
+  /* ---------------------------------------------- slow server */
+  "slow.waking": { id: "Server sedang dinyalakan ({s} dtk)… Server gratis tidur saat sepi dan butuh sekitar 30–60 detik untuk bangun. Setelah itu halaman cepat.", en: "Starting the server ({s} s)… The free server sleeps when idle and needs about 30–60 seconds to wake up. Pages are fast after that." },
+  "slow.long": { id: "Masih menunggu server ({s} dtk). Kalau tidak juga muncul, muat ulang halaman.", en: "Still waiting for the server ({s} s). If nothing appears, reload the page." },
+
   /* ---------------------------------------------------- system tests */
   "data.sys": { id: "Pengujian sistem (black-box)", en: "System (black-box) tests" },
   "data.sysNote": { id: "Skenario dari sisi pengguna (input normal, hari libur, file hilang, format berbeda) diuji otomatis di notebook, bagian 8b.", en: "User-side scenarios (normal input, holidays, missing files, different formats) tested automatically in the notebook, section 8b." },

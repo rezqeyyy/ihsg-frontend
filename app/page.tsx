@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, type Estimate } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { directionWord, featureLabel, groupLabel, longDate, modelLabel, pct, points, pp, shortDate, signedPoints, tone } from "@/lib/format";
@@ -21,6 +21,13 @@ export default function EstimatePage() {
     () => (meta ? (live ? api.live(model ?? undefined, force > 0) : api.estimate(date ?? undefined, model ?? undefined)) : Promise.resolve(null)),
     [meta, date, model, live, force, version],
   );
+
+  // the server answered with an older live estimate while it downloads new prices: ask again shortly
+  useEffect(() => {
+    if (!est?.refreshing) return;
+    const id = setTimeout(reload, 8000);
+    return () => clearTimeout(id);
+  }, [est, reload]);
 
   if (metaError) return <ErrorBox message={metaError} />;
 

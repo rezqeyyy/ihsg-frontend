@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AppStateProvider } from "@/components/AppState";
 import { AuthProvider } from "@/components/Auth";
+import SlowNotice from "@/components/SlowNotice";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import { themeInitScript } from "@/components/ThemeToggle";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AuthProvider>
             <AppStateProvider>
               <Nav />
+              <SlowNotice />
               <main>{children}</main>
               <Footer />
             </AppStateProvider>
